@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xinity — AI Experience</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;600&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ── RESET & ROOT ── */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #02010a;
+            --s1: #080616;
+            --s2: #0d0a1e;
+            --p: #a855f7;
+            --p2: #7c3aff;
+            --p3: rgba(168, 85, 247, .18);
+            --c: #00f5ff;
+            --text: #e8d8ff;
+            --muted: #6b5a9e;
+            --glow: rgba(124, 58, 255, .5);
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        /* ── LOADING SCREEN ── */
+        #loading {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            background: #000;
+            transition: opacity 1.8s cubic-bezier(.4, 0, .2, 1), visibility 1.8s ease;
+        }
+
+        #loading.out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Three.js wrap – original styles, height:100% */
+        #wrap {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: #000;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Helvetica, sans-serif;
+        }
+
+        .ui {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.6s ease;
+        }
+
+        #brand {
+            top: 5%;
+            left: 5%;
+            font-size: 11px;
+            letter-spacing: .55em;
+            color: rgba(170, 130, 255, .55);
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        #tagline {
+            bottom: 7%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #tl1 {
+            font-size: 10px;
+            letter-spacing: .55em;
+            color: rgba(190, 155, 255, .45);
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        #tl-bar {
+            width: 42px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(160, 110, 255, .5), transparent);
+        }
+
+        #tl-pills {
+            display: flex;
+            gap: 26px;
+        }
+
+        .pill {
+            font-size: 9px;
+            letter-spacing: .35em;
+            color: rgba(140, 110, 220, .3);
+            text-transform: uppercase;
+        }
+
+        #vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse 80% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, .82) 100%);
+        }
+
+        #cursor {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: rgba(180, 140, 255, .65);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: screen;
+            opacity: 0;
+            transition: opacity .3s;
+        }
+
+        /* Skip button */
+        #skip {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 910;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .62rem;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: rgba(168, 85, 247, .45);
+            background: rgba(255, 255, 255, .03);
+            border: 1px solid rgba(168, 85, 247, .18);
+            padding: .5rem 1.1rem;
+            cursor: pointer;
+            transition: all .3s;
+            opacity: 0;
+            animation: skip-fade .4s 2.5s ease forwards;
+        }
+
+        @keyframes skip-fade {
+            to {
+                opacity: 1;
+            }
+        }
+
+        #skip:hover {
+            color: var(--p);
+            border-color: rgba(168, 85, 247, .4);
+        }
+
+        /* ── MAIN CONTENT ── */
+        #main {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 1s ease .3s;
+            overflow: hidden;
+        }
+
+        #main.on {
+            opacity: 1;
+        }
+
+        /* Background canvas */
+        #bg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Ambient orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(90px);
+        }
+
+        .o1 {
+            width: 700px;
+            height: 700px;
+            top: -220px;
+            left: -220px;
+            background: radial-gradient(circle, rgba(100, 30, 240, .14) 0%, transparent 70%);
+            animation: orb-d 14s ease-in-out infinite alternate;
+        }
+
+        .o2 {
+            width: 600px;
+            height: 600px;
+            bottom: -180px;
+            right: -180px;
+            background: radial-gradient(circle, rgba(0, 200, 255, .05) 0%, transparent 70%);
+            animation: orb-d 18s ease-in-out infinite alternate-reverse;
+        }
+
+        .o3 {
+            width: 400px;
+            height: 400px;
+            top: 25%;
+            left: 55%;
+            background: radial-gradient(circle, rgba(168, 85, 247, .07) 0%, transparent 70%);
+            animation: orb-d 11s ease-in-out infinite alternate;
+        }
+
+        @keyframes orb-d {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(25px, 18px);
+            }
+        }
+
+        /* Noise overlay */
+        .noise {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: .025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* ── HEADER ── */
+        .hdr {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: 1.4rem 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(168, 85, 247, .06);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+            text-decoration: none;
+        }
+
+        .logo-hex {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, rgba(124, 58, 255, .15), rgba(168, 85, 247, .15));
+            border: 1.5px solid rgba(124, 58, 255, .45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+
+        .logo-hex span {
+            font-family: 'Space Mono', monospace;
+            font-size: .82rem;
+            font-weight: 700;
+            color: var(--p);
+        }
+
+        .logo-name {
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: .95rem;
+            letter-spacing: .08em;
+            color: var(--text);
+        }
+
+        .logo-name em {
+            color: var(--p);
+            font-style: normal;
+        }
+
+        nav a {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-decoration: none;
+            transition: color .3s;
+            margin-left: 2rem;
+        }
+
+        nav a:hover {
+            color: var(--p);
+        }
+
+        /* ── HERO TEXT ── */
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 5;
+        }
+
+        .hero-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .62rem;
+            letter-spacing: .32em;
+            text-transform: uppercase;
+            color: var(--p);
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            justify-content: center;
+            margin-bottom: .7rem;
+        }
+
+        .hero-eyebrow::before,
+        .hero-eyebrow::after {
+            content: '';
+            width: 26px;
+            height: 1px;
+            background: rgba(168, 85, 247, .4);
+        }
+
+        .hero h1 {
+            font-family: 'Space Mono', monospace;
+            font-size: 2.6rem;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: .55rem;
+            color: var(--text);
+        }
+
+        .hero h1 .ac {
+            color: var(--p);
+            text-shadow: 0 0 20px rgba(168, 85, 247, .55), 0 0 50px rgba(168, 85, 247, .2);
+        }
+
+        .hero p {
+            font-size: .85rem;
+            color: var(--muted);
+            letter-spacing: .04em;
+        }
+
+        /* ── SCENE WRAPPER ── */
+        .scene {
+            position: relative;
+            z-index: 5;
+        }
+
+        /* ── ZOOM OVERLAY ── */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(1, 0, 10, .72);
+            backdrop-filter: blur(10px) saturate(.4);
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .55s ease;
+        }
+
+        #overlay.on {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* ── LAPTOP OUTER (scale wrapper) ── */
+        #lw {
+            position: relative;
+            z-index: 5;
+            cursor: pointer;
+            transition: transform .65s cubic-bezier(.34, 1.15, .64, 1),
+                z-index 0s ease .65s,
+                filter .65s ease;
+            filter: drop-shadow(0 22px 55px rgba(80, 20, 200, .35)) drop-shadow(0 0 25px rgba(168, 85, 247, .1));
+        }
+
+        #lw.zoomed {
+            transform: scale(1.42) translateY(-2%) !important;
+            animation: none !important;
+            cursor: default;
+            z-index: 20;
+            filter: drop-shadow(0 30px 80px rgba(80, 20, 200, .5)) drop-shadow(0 0 40px rgba(168, 85, 247, .25)) !important;
+            transition: transform .65s cubic-bezier(.34, 1.15, .64, 1),
+                filter .65s ease;
+        }
+
+        /* ── LAPTOP INNER (levitate + perspective) ── */
+        #li {
+            transform: perspective(2200px) rotateX(5deg);
+            animation: levitate 5s ease-in-out infinite;
+        }
+
+        #lw.zoomed #li {
+            animation: none;
+            transform: perspective(2200px) rotateX(2deg);
+            transition: transform .5s ease;
+        }
+
+        @keyframes levitate {
+
+            0%,
+            100% {
+                transform: perspective(2200px) rotateX(5deg) translateY(0);
+            }
+
+            50% {
+                transform: perspective(2200px) rotateX(5deg) translateY(-9px);
+            }
+        }
+
+        /* ── CSS LAPTOP ── */
+        .laptop {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* LID */
+        .lid {
+            width: 610px;
+            height: 385px;
+            background: linear-gradient(155deg, #252530 0%, #1b1b24 45%, #141420 100%);
+            border-radius: 12px 12px 3px 3px;
+            padding: 14px 16px 16px;
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, .07),
+                0 0 0 1px rgba(0, 0, 0, .9),
+                0 30px 90px rgba(0, 0, 0, .95),
+                0 0 60px rgba(100, 30, 220, .1);
+            position: relative;
+        }
+
+        .lid::before {
+            /* top edge glint */
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .14), transparent);
+        }
+
+        /* Screen bezel */
+        .bezel {
+            width: 100%;
+            height: 100%;
+            background: #040310;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bezel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 5px;
+            pointer-events: none;
+            box-shadow: inset 0 0 0 rgba(124, 58, 255, 0);
+            transition: box-shadow .6s ease;
+        }
+
+        #lw.zoomed .bezel::after {
+            box-shadow: inset 0 0 30px rgba(124, 58, 255, .14);
+        }
+
+        /* HINGE */
+        .hinge {
+            width: 650px;
+            height: 7px;
+            background: linear-gradient(180deg, #0e0e18 0%, #090912 100%);
+            border-top: 1px solid rgba(0, 0, 0, .9);
+            border-bottom: 1px solid rgba(255, 255, 255, .02);
+        }
+
+        /* BASE */
+        .base {
+            width: 650px;
+            height: 54px;
+            background: linear-gradient(155deg, #1e1e2a 0%, #161622 60%, #111118 100%);
+            border-radius: 0 0 14px 14px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, .7);
+        }
+
+        .base::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 6%;
+            right: 6%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .07), transparent);
+        }
+
+        .base-inner {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 0 32px;
+        }
+
+        .kb-row {
+            display: flex;
+            gap: 2.5px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .kb-key {
+            height: 7px;
+            flex: 1;
+            max-width: 20px;
+            background: linear-gradient(160deg, #2c2c3a, #1e1e28);
+            border-radius: 1.5px;
+            border: .5px solid rgba(255, 255, 255, .03);
+        }
+
+        .kb-key.wide {
+            max-width: 56px;
+        }
+
+        .tp {
+            width: 130px;
+            height: 11px;
+            margin-top: 1px;
+            background: linear-gradient(155deg, #1a1a26, #14141e);
+            border-radius: 4px;
+            border: .5px solid rgba(255, 255, 255, .04);
+        }
+
+        /* ── CHAT APP ── */
+        .chat {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: #03020e;
+        }
+
+        /* Top bar */
+        .chat-bar {
+            height: 38px;
+            flex-shrink: 0;
+            background: rgba(16, 8, 38, .96);
+            border-bottom: 1px solid rgba(168, 85, 247, .1);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            gap: 8px;
+        }
+
+        .tls {
+            display: flex;
+            gap: 5.5px;
+        }
+
+        .tl {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .tl.r {
+            background: #ff5f57;
+        }
+
+        .tl.y {
+            background: #febc2e;
+        }
+
+        .tl.g {
+            background: #28c840;
+        }
+
+        .bar-title {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .63rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: rgba(195, 160, 255, .6);
+        }
+
+        .ai-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #28c840;
+            box-shadow: 0 0 5px #28c840;
+            animation: ai-pulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes ai-pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: .45;
+                transform: scale(.8);
+            }
+        }
+
+        /* Messages */
+        .msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(124, 58, 255, .22) transparent;
+        }
+
+        .msgs::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .msgs::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 255, .22);
+            border-radius: 2px;
+        }
+
+        /* Welcome banner */
+        .welcome {
+            text-align: center;
+            padding: 14px 8px 6px;
+        }
+
+        .w-logo {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--p);
+            text-shadow: 0 0 18px rgba(168, 85, 247, .45);
+            margin-bottom: 4px;
+        }
+
+        .w-sub {
+            font-size: .58rem;
+            color: rgba(168, 85, 247, .45);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .div-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(168, 85, 247, .18), transparent);
+            margin: 8px 0;
+        }
+
+        /* Message bubbles */
+        .msg {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            max-width: 88%;
+            animation: msg-pop .28s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        @keyframes msg-pop {
+            from {
+                opacity: 0;
+                transform: scale(.88) translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .msg.u {
+            align-self: flex-end;
+        }
+
+        .msg.a {
+            align-self: flex-start;
+        }
+
+        .bbl {
+            padding: 7px 11px;
+            font-size: .71rem;
+            line-height: 1.55;
+            font-family: 'Syne', sans-serif;
+        }
+
+        .msg.u .bbl {
+            background: linear-gradient(135deg, rgba(124, 58, 255, .52), rgba(168, 85, 247, .42));
+            border: 1px solid rgba(168, 85, 247, .28);
+            border-radius: 12px 12px 2px 12px;
+            color: #ede0ff;
+        }
+
+        .msg.a .bbl {
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid rgba(255, 255, 255, .07);
+            border-radius: 12px 12px 12px 2px;
+            color: #c0b0de;
+        }
+
+        .mt {
+            font-size: .54rem;
+            color: rgba(150, 130, 200, .3);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .msg.u .mt {
+            text-align: right;
+        }
+
+        /* Typing */
+        .typing {
+            align-self: flex-start;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 9px 13px;
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid rgba(255, 255, 255, .07);
+            border-radius: 12px 12px 12px 2px;
+        }
+
+        .typing span {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(168, 85, 247, .6);
+            animation: tb 1.2s ease-in-out infinite;
+        }
+
+        .typing span:nth-child(2) {
+            animation-delay: .2s;
+        }
+
+        .typing span:nth-child(3) {
+            animation-delay: .4s;
+        }
+
+        @keyframes tb {
+
+            0%,
+            80%,
+            100% {
+                transform: translateY(0);
+                opacity: .35;
+            }
+
+            40% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        /* Input row */
+        .input-row {
+            flex-shrink: 0;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, .015);
+            border-top: 1px solid rgba(255, 255, 255, .05);
+            display: flex;
+            gap: 7px;
+            align-items: center;
+        }
+
+        #ci {
+            flex: 1;
+            background: rgba(255, 255, 255, .04);
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 18px;
+            padding: 6px 12px;
+            font-size: .7rem;
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            outline: none;
+            transition: all .3s;
+        }
+
+        #ci:not([disabled]) {
+            background: rgba(124, 58, 255, .07);
+            border-color: rgba(124, 58, 255, .28);
+        }
+
+        #ci:not([disabled]):focus {
+            border-color: rgba(168, 85, 247, .5);
+            box-shadow: 0 0 0 2px rgba(168, 85, 247, .09);
+        }
+
+        #ci::placeholder {
+            color: rgba(150, 130, 200, .22);
+        }
+
+        #ci:not([disabled])::placeholder {
+            color: rgba(150, 130, 200, .5);
+        }
+
+        #sb {
+            width: 30px;
+            height: 30px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: rgba(124, 58, 255, .22);
+            border: 1px solid rgba(168, 85, 247, .3);
+            color: var(--p);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .22s;
+        }
+
+        #sb:not([disabled]):hover {
+            background: rgba(124, 58, 255, .48);
+            box-shadow: 0 0 14px rgba(124, 58, 255, .42);
+            transform: scale(1.06);
+        }
+
+        #sb[disabled] {
+            opacity: .22;
+            cursor: default;
+        }
+
+        /* ── CLICK HINT ── */
+        #hint {
+            position: absolute;
+            bottom: -38px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .58rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: rgba(168, 85, 247, .42);
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            white-space: nowrap;
+            animation: hint-p 2.8s ease-in-out infinite;
+            transition: opacity .4s;
+        }
+
+        #hint::before,
+        #hint::after {
+            content: '';
+            width: 14px;
+            height: 1px;
+            background: rgba(168, 85, 247, .28);
+        }
+
+        @keyframes hint-p {
+
+            0%,
+            100% {
+                opacity: .42;
+            }
+
+            50% {
+                opacity: .9;
+            }
+        }
+
+        #hint.off {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* ── ESC BADGE ── */
+        #esc {
+            position: fixed;
+            top: 1.5rem;
+            right: 2rem;
+            z-index: 25;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .6rem;
+            letter-spacing: .15em;
+            text-transform: uppercase;
+            color: rgba(200, 170, 255, .45);
+            background: rgba(6, 2, 18, .88);
+            border: 1px solid rgba(168, 85, 247, .18);
+            padding: .44rem .9rem;
+            border-radius: 4px;
+            backdrop-filter: blur(14px);
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .4s, color .25s;
+        }
+
+        #esc.on {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        #esc:hover {
+            color: rgba(210, 180, 255, .8);
+        }
+
+        /* ── FOOTER TAG ── */
+        .ftag {
+            position: absolute;
+            bottom: 1.4rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .58rem;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: rgba(100, 80, 160, .3);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ══════════ LOADING SCREEN ══════════ -->
+    <div id="loading">
+        <div id="wrap">
+            <div id="brand" class="ui">XINITY™</div>
+            <div id="tagline" class="ui">
+                <div id="tl1">Next-Gen Performance</div>
+                <div id="tl-bar"></div>
+                <div id="tl-pills">
+                    <span class="pill">Performance</span>
+                    <span class="pill">Design</span>
+                    <span class="pill">Innovation</span>
+                </div>
+            </div>
+            <div id="vignette"></div>
+            <div id="cursor"></div>
+        </div>
+        <button id="skip" onclick="doTransition()">Skip Intro →</button>
+    </div>
+
+    <!-- ══════════ MAIN CONTENT ══════════ -->
+    <div id="main">
+        <canvas id="bg"></canvas>
+        <div class="noise"></div>
+        <div class="orb o1"></div>
+        <div class="orb o2"></div>
+        <div class="orb o3"></div>
+
+        <!-- Header -->
+        <header class="hdr">
+            <a href="#" class="logo">
+                <div class="logo-hex"><span>X</span></div>
+                <span class="logo-name"><em>X</em>NITY</span>
+            </a>
+            <nav>
+                <a href="#">About</a>
+                <a href="#">Hackathons</a>
+                <a href="#">Community</a>
+            </nav>
+        </header>
+
+        <!-- Hero -->
+        <div class="hero">
+            <div class="hero-eyebrow">AI-Powered Community Assistant</div>
+            <h1>Meet <span class="ac">Xinity AI</span></h1>
+            <p>Your intelligent companion for Marwadi University's tech community</p>
+        </div>
+
+        <!-- Laptop -->
+        <div id="overlay"></div>
+
+        <div class="scene">
+            <div id="lw">
+                <div id="li">
+                    <div class="laptop">
+
+                        <!-- LID -->
+                        <div class="lid">
+                            <div class="bezel">
+                                <div class="chat">
+                                    <!-- Top bar -->
+                                    <div class="chat-bar">
+                                        <div class="tls">
+                                            <div class="tl r"></div>
+                                            <div class="tl y"></div>
+                                            <div class="tl g"></div>
+                                        </div>
+                                        <div class="bar-title">
+                                            <div class="ai-dot"></div>
+                                            Xinity AI
+                                        </div>
+                                    </div>
+                                    <!-- Messages -->
+                                    <div class="msgs" id="msgs">
+                                        <div class="welcome">
+                                            <div class="w-logo">XINITY</div>
+                                            <div class="w-sub">Community AI Assistant</div>
+                                        </div>
+                                        <div class="div-line"></div>
+                                    </div>
+                                    <!-- Input -->
+                                    <div class="input-row">
+                                        <input id="ci" type="text" placeholder="Click laptop to unlock..." disabled />
+                                        <button id="sb" disabled>
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M2 21l21-9L2 3v7l15 2-15 2z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- HINGE -->
+                        <div class="hinge"></div>
+
+                        <!-- BASE -->
+                        <div class="base">
+                            <div class="base-inner">
+                                <div class="kb-row" id="kbr1"></div>
+                                <div class="kb-row" id="kbr2"></div>
+                                <div class="tp"></div>
+                            </div>
+                        </div>
+
+                    </div><!-- .laptop -->
+                </div><!-- #li -->
+                <div id="hint">Click to interact</div>
+            </div><!-- #lw -->
+        </div><!-- .scene -->
+
+        <div class="ftag">Marwadi University · Rajkot, Gujarat</div>
+    </div><!-- #main -->
+
+    <!-- ESC badge -->
+    <div id="esc" onclick="doZoomOut()">ESC — Close</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        /* ══════════════════════════════════════════
+           THREE.JS LOADING ANIMATION
+        ══════════════════════════════════════════ */
+        (function () {
+            const E = {
+                io3: t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2,
+                o3: t => 1 - (1 - t) ** 3,
+                o4: t => 1 - (1 - t) ** 4,
+                io4: t => t < .5 ? 8 * t * t * t * t : 1 - (-2 * t + 2) ** 4 / 2,
+            };
+            const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+            const ph = (e, s, n) => clamp((e - s) / (n - s), 0, 1);
+            const lerp = (a, b, t) => a + (b - a) * t;
+
+            const CW = 1024, CH = 640;
+            const scvs = document.createElement('canvas');
+            scvs.width = CW; scvs.height = CH;
+            const sctx = scvs.getContext('2d');
+            let tex;
+
+            function drawScreen(p) {
+                sctx.clearRect(0, 0, CW, CH);
+                const bg = sctx.createRadialGradient(CW / 2, CH / 2, 10, CW / 2, CH / 2, 560);
+                bg.addColorStop(0, `rgba(9,2,28,${p})`);
+                bg.addColorStop(1, `rgba(1,0,4,${p})`);
+                sctx.fillStyle = bg; sctx.fillRect(0, 0, CW, CH);
+                if (p < .04) { if (tex) tex.needsUpdate = true; return; }
+                const a = E.o3(ph(p, .04, 1));
+                sctx.save();
+                sctx.globalAlpha = a * .12; sctx.strokeStyle = '#6640cc'; sctx.lineWidth = .5;
+                for (let x = 0; x <= CW; x += 80) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, CH); sctx.stroke(); }
+                for (let y = 0; y <= CH; y += 80) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(CW, y); sctx.stroke(); }
+                sctx.restore();
+                sctx.save();
+                const nb = sctx.createRadialGradient(CW / 2, CH / 2 - 24, 0, CW / 2, CH / 2 - 24, 300);
+                nb.addColorStop(0, `rgba(92,38,255,${a * .32})`);
+                nb.addColorStop(.55, `rgba(65,18,210,${a * .14})`);
+                nb.addColorStop(1, 'rgba(0,0,0,0)');
+                sctx.fillStyle = nb; sctx.fillRect(0, 0, CW, CH);
+                sctx.restore();
+                sctx.save();
+                sctx.globalAlpha = a;
+                sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+                sctx.font = '700 148px "Arial Black",Arial,sans-serif';
+                [[100, 'rgba(75,25,255,.16)'], [60, 'rgba(105,45,255,.28)'], [30, 'rgba(148,72,255,.44)'], [10, 'rgba(198,125,255,.58)']].forEach(([b, c]) => {
+                    sctx.shadowBlur = b; sctx.shadowColor = c; sctx.fillStyle = c;
+                    sctx.fillText('XINITY', CW / 2, CH / 2 - 28);
+                });
+                sctx.shadowBlur = 0;
+                const tg = sctx.createLinearGradient(235, CH / 2 - 82, 762, CH / 2 + 18);
+                tg.addColorStop(0, '#ffffff'); tg.addColorStop(.38, '#e2d0ff');
+                tg.addColorStop(.72, '#aa78ff'); tg.addColorStop(1, '#6633cc');
+                sctx.fillStyle = tg;
+                sctx.fillText('XINITY', CW / 2, CH / 2 - 28);
+                sctx.font = '300 25px Arial,sans-serif';
+                sctx.shadowBlur = 10; sctx.shadowColor = 'rgba(110,52,255,.58)';
+                sctx.fillStyle = `rgba(168,128,255,${a * .82})`;
+                sctx.fillText('R E D E F I N E   T H E   F U T U R E', CW / 2, CH / 2 + 72);
+                sctx.restore();
+                if (tex) tex.needsUpdate = true;
+            }
+
+            const wrap = document.getElementById('wrap');
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+            Object.assign(renderer.domElement.style, { position: 'absolute', top: '0', left: '0', width: '100%', height: '100%' });
+            wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000);
+            const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, .01, 100);
+            cam.position.set(0, .25, 1.1);
+            const LOOK = new THREE.Vector3(0, .18, 0);
+            cam.lookAt(LOOK);
+
+            scene.add(new THREE.AmbientLight(0x07081a, 3));
+            const key = new THREE.DirectionalLight(0xfff5ee, 3.8);
+            key.position.set(3.5, 7, 4.5); key.castShadow = true;
+            key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 1; key.shadow.camera.far = 30;
+            scene.add(key);
+            const rim = new THREE.DirectionalLight(0x2244ff, 2.4); rim.position.set(-4, 3, -3.5); scene.add(rim);
+            const fill = new THREE.DirectionalLight(0x330d55, 2); fill.position.set(0, -1, 3.5); scene.add(fill);
+            const glowL = new THREE.PointLight(0x7744ff, 0, 7); glowL.position.set(0, 1.2, .9); scene.add(glowL);
+
+            const M = (c, m, r, x = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...x });
+            const chassis = M(0x1c1c1e, .93, .2);
+            const innerTop = M(0x090909, .3, .92);
+            const kbMat = M(0x0d0d0f, .18, .93);
+            const tpMat = M(0x141417, .25, .78);
+            const bezelM = M(0x030305, .1, .94);
+            const hingeMt = M(0x222226, .95, .16);
+            tex = new THREE.CanvasTexture(scvs);
+            drawScreen(0);
+            const screenMat = new THREE.MeshStandardMaterial({
+                map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff),
+                emissiveIntensity: 0, roughness: .04, metalness: 0
+            });
+
+            const laptop = new THREE.Group(); scene.add(laptop);
+            laptop.rotation.y = -0.3;
+            const addMesh = (geo, mat, px, py, pz, parent = laptop) => {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true;
+                parent.add(m); return m;
+            };
+            const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+            addMesh(box(2.2, .08, 1.5), chassis, 0, 0, 0);
+            addMesh(box(2.04, .003, 1.34), innerTop, 0, .041, .04);
+            addMesh(box(1.72, .002, .84), kbMat, 0, .042, -.07);
+            addMesh(box(.56, .002, .36), tpMat, 0, .042, .52);
+            addMesh(box(.15, .001, .84), M(0x080808, .08, .97), -.91, .042, -.07);
+            addMesh(box(.15, .001, .84), M(0x080808, .08, .97), .91, .042, -.07);
+            addMesh(box(2.2, .042, .064), hingeMt, 0, .04, -.75);
+            const pivot = new THREE.Group(); pivot.position.set(0, .04, -.75); laptop.add(pivot);
+            pivot.rotation.x = 0;
+            addMesh(box(2.2, .058, 1.45), chassis, 0, 0, .725, pivot);
+            addMesh(box(2.03, .009, 1.3), bezelM, 0, -.034, .725, pivot);
+            const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.12), screenMat);
+            screenPlane.position.set(0, -.036, .725); screenPlane.rotation.x = Math.PI / 2;
+            pivot.add(screenPlane);
+            const logo = new THREE.Mesh(new THREE.CircleGeometry(.088, 40), M(0x484848, .97, .06));
+            logo.position.set(0, .032, .72); logo.rotation.x = -Math.PI / 2; pivot.add(logo);
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), M(0x020205, .88, .42));
+            ground.rotation.x = -Math.PI / 2; ground.position.y = -.042; ground.receiveShadow = true;
+            scene.add(ground);
+
+            const NP = 420, ppos = new Float32Array(NP * 3);
+            for (let i = 0; i < NP; i++) {
+                ppos[i * 3] = (Math.random() - .5) * 24;
+                ppos[i * 3 + 1] = (Math.random() - .5) * 11;
+                ppos[i * 3 + 2] = (Math.random() - .5) * 24;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(ppos, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0x8855ff, size: .026, transparent: true, opacity: 0, sizeAttenuation: true });
+            const pts = new THREE.Points(pGeo, pMat); scene.add(pts);
+
+            let mx = 0, my = 0, smx = 0, smy = 0;
+            const cursorEl = document.getElementById('cursor');
+            wrap.addEventListener('mousemove', ev => {
+                const r = wrap.getBoundingClientRect();
+                mx = ((ev.clientX - r.left) / r.width - .5) * 2;
+                my = -((ev.clientY - r.top) / r.height - .5) * 2;
+                cursorEl.style.left = (ev.clientX - r.left) + 'px';
+                cursorEl.style.top = (ev.clientY - r.top) + 'px';
+            });
+            wrap.addEventListener('mouseenter', () => cursorEl.style.opacity = '1');
+            wrap.addEventListener('mouseleave', () => cursorEl.style.opacity = '0');
+
+            let waitT = null, t0 = null, uiDone = false, transitionFired = false;
+
+            (function tick(ts) {
+                requestAnimationFrame(tick);
+                if (!waitT) waitT = ts;
+                if (ts - waitT < 700) { renderer.render(scene, cam); return; }
+                if (!t0) t0 = ts;
+                const e = (ts - t0) / 1000;
+
+                // Auto-transition after animation completes (~7s)
+                if (e > 6.8 && !transitionFired) { transitionFired = true; doTransition(); }
+
+                const tC = E.io3(ph(e, 0, 3.8));
+                cam.position.set(0, lerp(.25, .55, tC), lerp(1.1, 4.5, tC));
+                const tL = E.io3(ph(e, .4, 2.9));
+                pivot.rotation.x = -tL * 2.08;
+                screenMat.emissiveIntensity = tL * .18;
+                glowL.intensity = tL * 2.2;
+                if (e < 3.2) laptop.rotation.y = lerp(-.3, 0, E.o4(ph(e, 0, 3.2)));
+                const tS = E.o3(ph(e, 2.6, 4.8));
+                if (tS > 0) { drawScreen(tS); screenMat.emissiveIntensity = .18 + tS * .68; glowL.intensity = 2.2 + tS * 6; }
+                pMat.opacity = E.o3(ph(e, 2, 4.5)) * .28;
+                if (e > 3.6 && !uiDone) {
+                    uiDone = true;
+                    document.getElementById('brand').style.opacity = '1';
+                    document.getElementById('tagline').style.opacity = '1';
+                }
+                smx += (mx - smx) * .055; smy += (my - smy) * .055;
+                if (e > 3.8) {
+                    const pa = Math.min((e - 3.8) / 1.4, 1);
+                    laptop.rotation.y += (smx * .14 * pa - laptop.rotation.y) * .042;
+                    laptop.rotation.x += (smy * .045 * pa - laptop.rotation.x) * .042;
+                }
+                if (e > 5) laptop.position.y = Math.sin((e - 5) * .55) * .013;
+                pts.rotation.y += .00028;
+                cam.lookAt(LOOK);
+                renderer.render(scene, cam);
+            })(0);
+
+            window.addEventListener('resize', () => {
+                const w = wrap.clientWidth, h = wrap.clientHeight;
+                cam.aspect = w / h; cam.updateProjectionMatrix(); renderer.setSize(w, h);
+            });
+        })();
+
+
+        /* ══════════════════════════════════════════
+           MAIN PAGE — PARTICLES, KEYBOARD, ZOOM, CHATBOT
+        ══════════════════════════════════════════ */
+        (function () {
+
+            /* ── Transition ── */
+            let transitioned = false;
+            window.doTransition = function () {
+                if (transitioned) return;
+                transitioned = true;
+                document.getElementById('loading').classList.add('out');
+                setTimeout(() => {
+                    const m = document.getElementById('main');
+                    m.classList.add('on');
+                    initBg();
+                    buildKB();
+                    seedChat();
+                }, 500);
+            };
+
+            /* ── Background particles ── */
+            function initBg() {
+                const c = document.getElementById('bg');
+                const ctx = c.getContext('2d');
+                let W = c.width = innerWidth, H = c.height = innerHeight;
+                const pts = Array.from({ length: 90 }, () => ({
+                    x: Math.random() * W, y: Math.random() * H,
+                    r: Math.random() * 1.4 + .3,
+                    vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25,
+                    o: Math.random() * .45 + .08,
+                }));
+                // grid dots
+                function draw() {
+                    ctx.clearRect(0, 0, W, H);
+                    // faint grid
+                    ctx.strokeStyle = 'rgba(100,50,200,.03)'; ctx.lineWidth = .5;
+                    for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+                    for (let y = 0; y < H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+                    pts.forEach(p => {
+                        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(168,85,247,${p.o})`; ctx.fill();
+                        p.x += p.vx; p.y += p.vy;
+                        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+                        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+                    });
+                    requestAnimationFrame(draw);
+                }
+                draw();
+                window.addEventListener('resize', () => { W = c.width = innerWidth; H = c.height = innerHeight; });
+            }
+
+            /* ── Keyboard ── */
+            function buildKB() {
+                const r1 = document.getElementById('kbr1');
+                const r2 = document.getElementById('kbr2');
+                for (let i = 0; i < 24; i++) { const k = document.createElement('div'); k.className = 'kb-key'; r1.appendChild(k); }
+                for (let i = 0; i < 19; i++) { const k = document.createElement('div'); k.className = 'kb-key'; r2.appendChild(k); }
+                // wider keys
+                const w = document.createElement('div'); w.className = 'kb-key wide'; r2.appendChild(w);
+            }
+
+            /* ── Chat ── */
+            const conv = [];
+            let busy = false;
+
+            function ts() { return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); }
+
+            function addMsg(role, html) {
+                const c = document.getElementById('msgs');
+                const el = document.createElement('div');
+                el.className = `msg ${role === 'user' ? 'u' : 'a'}`;
+                el.innerHTML = `<div class="bbl">${html}</div><div class="mt">${role === 'user' ? 'You' : 'Xinity AI'} · ${ts()}</div>`;
+                c.appendChild(el);
+                c.scrollTop = c.scrollHeight;
+            }
+
+            function showTyping() {
+                const c = document.getElementById('msgs');
+                const t = document.createElement('div');
+                t.className = 'typing'; t.id = 'typ';
+                t.innerHTML = '<span></span><span></span><span></span>';
+                c.appendChild(t); c.scrollTop = c.scrollHeight;
+            }
+            function hideTyping() { const t = document.getElementById('typ'); if (t) t.remove(); }
+
+            function seedChat() {
+                setTimeout(() => {
+                    addMsg('ai', "Hey! 👋 I'm <strong>Xinity AI</strong> — your guide to the Xinity Community at Marwadi University. Click the laptop to start chatting! ✨");
+                }, 600);
+            }
+
+            async function sendMsg() {
+                if (busy) return;
+                const input = document.getElementById('ci');
+                const text = input.value.trim();
+                if (!text) return;
+                input.value = '';
+                busy = true;
+                input.disabled = true;
+                document.getElementById('sb').disabled = true;
+                addMsg('user', text);
+                conv.push({ role: 'user', content: text });
+                showTyping();
+                try {
+                    const res = await fetch('https://api.anthropic.com/v1/messages', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            model: 'claude-sonnet-4-20250514',
+                            max_tokens: 800,
+                            system: `You are Xinity AI — the official assistant for Xinity Community at Marwadi University, Rajkot, Gujarat, India.
+
+About Xinity:
+• Founded 2022 by passionate MU students
+• 500+ students reached, 6+ hackathons hosted, 120+ projects built, 30+ active members  
+• Mission: bridge classroom learning and industry-ready skills
+• Past hackathons: HackXnity v1.0 (Feb 2023, Smart Campus), AIThon 2023 (AI for Social Good), GreenHack 2024 (Tech for Planet), WebWave 2024 (Next-Gen Web), CyberXnity 2024 (Cybersecurity CTF)
+• UPCOMING: HackXnity v3.0 — "Build for Bharat" 48-hour mega event
+• Core team: Arjun Mehta (Lead), Priya Sharma (Tech Lead), Karan Patel (Events)
+• Contact: xnity@marwadiuniversity.ac.in | Instagram: @xnity_mu | Location: Marwadi University, Rajkot 360003
+• All events FREE for MU students; teams of 2-4; open to all branches
+
+Be warm, witty, concise. Max 2-3 sentences per reply. Use emojis sparingly. Help with: hackathon info, tech questions, coding advice, student life, and community info.`,
+                            messages: conv
+                        })
+                    });
+                    const d = await res.json();
+                    hideTyping();
+                    const reply = d.content?.[0]?.text || "Connection hiccup! Try again. 🔧";
+                    conv.push({ role: 'assistant', content: reply });
+                    addMsg('ai', reply);
+                } catch (e) {
+                    hideTyping();
+                    addMsg('ai', "Network issue — please try again. 🔧");
+                }
+                busy = false;
+                if (zoomed) {
+                    input.disabled = false;
+                    document.getElementById('sb').disabled = false;
+                    setTimeout(() => input.focus(), 50);
+                }
+            }
+
+            document.getElementById('sb').addEventListener('click', sendMsg);
+            document.getElementById('ci').addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+            });
+
+            /* ── Zoom ── */
+            let zoomed = false;
+            const lw = document.getElementById('lw');
+            const ov = document.getElementById('overlay');
+            const hint = document.getElementById('hint');
+            const esc = document.getElementById('esc');
+            const ci = document.getElementById('ci');
+            const sb = document.getElementById('sb');
+
+            function doZoomIn() {
+                if (zoomed) return;
+                zoomed = true;
+                lw.classList.add('zoomed');
+                ov.classList.add('on');
+                hint.classList.add('off');
+                esc.classList.add('on');
+                ci.disabled = false;
+                ci.placeholder = 'Ask Xinity AI anything...';
+                sb.disabled = false;
+                setTimeout(() => ci.focus(), 450);
+            }
+
+            window.doZoomOut = function () {
+                if (!zoomed) return;
+                zoomed = false;
+                lw.classList.remove('zoomed');
+                ov.classList.remove('on');
+                hint.classList.remove('off');
+                esc.classList.remove('on');
+                ci.disabled = true;
+                ci.placeholder = 'Click laptop to unlock...';
+                sb.disabled = true;
+                ci.blur();
+            };
+
+            // Click laptop → zoom in
+            lw.addEventListener('click', e => { if (!zoomed) doZoomIn(); });
+            // Click overlay → zoom out
+            ov.addEventListener('click', doZoomOut);
+            // ESC key
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && zoomed) doZoomOut(); });
+
+            // Prevent overlay from firing when clicking inside laptop while zoomed
+            document.querySelector('.chat').addEventListener('click', e => { if (zoomed) e.stopPropagation(); });
+
+            /* ── Mouse parallax on laptop (subtle, only when not zoomed) ── */
+            const scene = document.querySelector('.scene');
+            scene.addEventListener('mousemove', e => {
+                if (zoomed) return;
+                const r = scene.getBoundingClientRect();
+                const mx = ((e.clientX - r.left) / r.width - .5) * 2;
+                const my = -((e.clientY - r.top) / r.height - .5) * 2;
+                document.getElementById('li').style.transform =
+                    `perspective(2200px) rotateX(${5 + my * 1.5}deg) rotateY(${mx * 2}deg)`;
+            });
+            scene.addEventListener('mouseleave', () => {
+                if (zoomed) return;
+                document.getElementById('li').style.transform = '';
+            });
+
+        })();
+    </script>
+</body>
+
+</html>
