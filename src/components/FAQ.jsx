@@ -37,12 +37,16 @@ function FaqItem({ faq, delay }) {
   const ref = useScrollReveal();
 
   return (
-    <div className={`faq-item reveal ${open ? 'open' : ''}`} ref={ref} style={{ animationDelay: delay }}>
-      <div className="faq-question" onClick={() => setOpen(!open)}>
-        <span>{faq.q}</span>
-        <div className="faq-icon">+</div>
+     // 👇 Reveal sirf is wrapper pe — re-render se affect nahi hoga
+    <div className="reveal" ref={ref} style={{ animationDelay: delay }}>
+      {/* 👇 Open/close sirf is inner div pe — reveal se alag */}
+      <div className={`faq-item ${open ? 'open' : ''}`}>
+        <div className="faq-question" onClick={() => setOpen(!open)}>
+          <span>{faq.q}</span>
+          <div className="faq-icon">{open ? '−' : '+'}</div>
+        </div>
+        <div className="faq-answer">{faq.a}</div>
       </div>
-      <div className="faq-answer">{faq.a}</div>
     </div>
   );
 }
