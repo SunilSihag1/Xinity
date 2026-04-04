@@ -112,11 +112,11 @@ export default function Footer() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
                 <ContactRow iconBg="rgba(0,245,255,0.1)" iconBorder="rgba(0,245,255,0.2)" Icon={EmailIcon} label="EMAIL">
-                  <a href="mailto:xnity@marwadiuniversity.ac.in"
+                  <a href="mailto:xnity@community.com"
                     style={{ color: 'var(--text)', textDecoration: 'none', fontSize: '0.88rem', transition: 'color 0.3s' }}
                     onMouseOver={e => e.currentTarget.style.color = 'var(--cyan)'}
                     onMouseOut={e  => e.currentTarget.style.color = 'var(--text)'}>
-                    xnity@marwadiuniversity.ac.in
+                    xnity@community.com
                   </a>
                 </ContactRow>
 

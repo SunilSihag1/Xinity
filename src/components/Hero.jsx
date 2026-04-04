@@ -5,9 +5,9 @@ import { useCounter } from '../hooks/useScrollReveal';
    EASING HELPERS  (ported from demo.html)
 ═══════════════════════════════════════════════ */
 const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-const easeOutCubic   = t => 1 - (1 - t) ** 3;
-const easeOutQuart   = t => 1 - (1 - t) ** 4;
-const ph   = (e, s, n) => Math.max(0, Math.min(1, (e - s) / (n - s)));
+const easeOutCubic = t => 1 - (1 - t) ** 3;
+const easeOutQuart = t => 1 - (1 - t) ** 4;
+const ph = (e, s, n) => Math.max(0, Math.min(1, (e - s) / (n - s)));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ═══════════════════════════════════════════════
@@ -53,10 +53,10 @@ function StatItem({ target, label, color, suffix = '+' }) {
    LOADING OVERLAY  — Three.js intro animation
 ═══════════════════════════════════════════════ */
 function LoadingOverlay({ onDone }) {
-  const wrapRef    = useRef(null);
-  const brandRef   = useRef(null);
+  const wrapRef = useRef(null);
+  const brandRef = useRef(null);
   const taglineRef = useRef(null);
-  const cursorRef  = useRef(null);
+  const cursorRef = useRef(null);
   const [fading, setFading] = useState(false);
   const doneRef = useRef(false);
 
@@ -86,7 +86,7 @@ function LoadingOverlay({ onDone }) {
       sctx.fillStyle = bg; sctx.fillRect(0, 0, CW, CH);
       if (p < 0.04) { if (tex) tex.needsUpdate = true; return; }
 
-      const a = easeOutCubic(ph(p, 0.04, 1));
+      const a = easeOutCubic(ph(p, 0.04, 0.18));
 
       /* grid lines */
       sctx.save();
@@ -95,36 +95,102 @@ function LoadingOverlay({ onDone }) {
       for (let y = 0; y <= CH; y += 80) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(CW, y); sctx.stroke(); }
       sctx.restore();
 
-      /* nebula glow */
-      sctx.save();
-      const nb = sctx.createRadialGradient(CW / 2, CH / 2 - 24, 0, CW / 2, CH / 2 - 24, 300);
-      nb.addColorStop(0,    `rgba(92,38,255,${a * 0.32})`);
-      nb.addColorStop(0.55, `rgba(65,18,210,${a * 0.14})`);
-      nb.addColorStop(1,    'rgba(0,0,0,0)');
-      sctx.fillStyle = nb; sctx.fillRect(0, 0, CW, CH);
-      sctx.restore();
+      const TERM_END = 0.62;
+      const LOGO_START = 0.70;
 
-      /* XINITY text */
-      sctx.save();
-      sctx.globalAlpha = a;
-      sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
-      sctx.font = '700 148px "Arial Black",Arial,sans-serif';
-      [[100, 'rgba(75,25,255,.16)'], [60, 'rgba(105,45,255,.28)'],
-       [30,  'rgba(148,72,255,.44)'], [10, 'rgba(198,125,255,.58)']].forEach(([b, c]) => {
-        sctx.shadowBlur = b; sctx.shadowColor = c; sctx.fillStyle = c;
+      /* ── PHASE 1 : Terminal boot log ── */
+      if (p < TERM_END + 0.1) {
+        const termAlpha = p < TERM_END
+          ? 1
+          : 1 - easeOutCubic(ph(p, TERM_END, TERM_END + 0.1));
+
+        const lines = [
+          { text: '> Booting XINITY OS v3.0 ...', color: '#7af7a0', start: 0.04 },
+          { text: '> Loading kernel modules ......... [OK]', color: '#7899bb', start: 0.09 },
+          { text: '> Mounting filesystems ........... [OK]', color: '#7899bb', start: 0.15 },
+          { text: '> Starting network services ...... [OK]', color: '#7899bb', start: 0.21 },
+          { text: '> Calibrating neural cores ....... [OK]', color: '#a78bfa', start: 0.27 },
+          { text: '> Loading community database ..... [OK]', color: '#a78bfa', start: 0.33 },
+          { text: '> Connecting Marwadi University .. [OK]', color: '#a78bfa', start: 0.39 },
+          { text: '> Verifying student credentials .. [OK]', color: '#7af7a0', start: 0.44 },
+          { text: '> Syncing hackathon modules ...... [OK]', color: '#7af7a0', start: 0.49 },
+          { text: '> All systems nominal.', color: '#ffffff', start: 0.54 },
+          { text: '', color: '', start: 0.57 },
+          { text: ':: Welcome to XINITY Community ::', color: '#c084fc', start: 0.58 },
+        ];
+
+        const SX = 55, SY = 58, LH = 42;
+
+        sctx.save();
+        sctx.font = '15px "Courier New",monospace';
+        sctx.textAlign = 'left'; sctx.textBaseline = 'top';
+
+        lines.forEach((line, idx) => {
+          if (p < line.start || !line.text) return;
+          const lineAlpha = easeOutCubic(Math.min((p - line.start) / 0.025, 1));
+          const chars = Math.floor(Math.min((p - line.start) / 0.055, 1) * line.text.length);
+          const shown = line.text.substring(0, chars);
+          sctx.globalAlpha = lineAlpha * termAlpha;
+
+          const okAt = shown.indexOf('[OK]');
+          if (okAt !== -1) {
+            const pre = shown.substring(0, okAt);
+            sctx.fillStyle = '#7899bb'; sctx.fillText(pre, SX, SY + idx * LH);
+            sctx.fillStyle = '#28c840'; sctx.fillText('[OK]', SX + sctx.measureText(pre).width, SY + idx * LH);
+          } else {
+            sctx.fillStyle = line.color; sctx.fillText(shown, SX, SY + idx * LH);
+          }
+        });
+
+        /* blinking cursor */
+        const visible = lines.filter(l => p >= l.start && l.text);
+        if (visible.length && Math.floor(Date.now() / 500) % 2 === 0) {
+          const last = visible[visible.length - 1];
+          const lastIdx = lines.indexOf(last);
+          const chars = Math.floor(Math.min((p - last.start) / 0.055, 1) * last.text.length);
+          const tw = sctx.measureText(last.text.substring(0, chars)).width;
+          sctx.globalAlpha = termAlpha;
+          sctx.fillStyle = '#a855f7';
+          sctx.fillRect(SX + tw + 3, SY + lastIdx * LH, 2, 17);
+        }
+        sctx.restore();
+      }
+
+      /* ── PHASE 2 : XINITY logo ── */
+      if (p > LOGO_START) {
+        const lA = easeOutCubic(ph(p, LOGO_START, 1));
+
+        /* nebula glow */
+        sctx.save();
+        const nb = sctx.createRadialGradient(CW / 2, CH / 2 - 24, 0, CW / 2, CH / 2 - 24, 300);
+        nb.addColorStop(0, `rgba(92,38,255,${lA * 0.32})`);
+        nb.addColorStop(0.55, `rgba(65,18,210,${lA * 0.14})`);
+        nb.addColorStop(1, 'rgba(0,0,0,0)');
+        sctx.fillStyle = nb; sctx.fillRect(0, 0, CW, CH);
+        sctx.restore();
+
+        /* XINITY text */
+        sctx.save();
+        sctx.globalAlpha = lA;
+        sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+        sctx.font = '700 148px "Arial Black",Arial,sans-serif';
+        [[100, 'rgba(75,25,255,.16)'], [60, 'rgba(105,45,255,.28)'],
+        [30, 'rgba(148,72,255,.44)'], [10, 'rgba(198,125,255,.58)']].forEach(([b, c]) => {
+          sctx.shadowBlur = b; sctx.shadowColor = c; sctx.fillStyle = c;
+          sctx.fillText('XINITY', CW / 2, CH / 2 - 28);
+        });
+        sctx.shadowBlur = 0;
+        const tg = sctx.createLinearGradient(235, CH / 2 - 82, 762, CH / 2 + 18);
+        tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.38, '#e2d0ff');
+        tg.addColorStop(0.72, '#aa78ff'); tg.addColorStop(1, '#6633cc');
+        sctx.fillStyle = tg;
         sctx.fillText('XINITY', CW / 2, CH / 2 - 28);
-      });
-      sctx.shadowBlur = 0;
-      const tg = sctx.createLinearGradient(235, CH / 2 - 82, 762, CH / 2 + 18);
-      tg.addColorStop(0,    '#ffffff'); tg.addColorStop(0.38, '#e2d0ff');
-      tg.addColorStop(0.72, '#aa78ff'); tg.addColorStop(1,   '#6633cc');
-      sctx.fillStyle = tg;
-      sctx.fillText('XINITY', CW / 2, CH / 2 - 28);
-      sctx.font = '300 25px Arial,sans-serif';
-      sctx.shadowBlur = 10; sctx.shadowColor = 'rgba(110,52,255,.58)';
-      sctx.fillStyle = `rgba(168,128,255,${a * 0.82})`;
-      sctx.fillText('R E D E F I N E   T H E   F U T U R E', CW / 2, CH / 2 + 72);
-      sctx.restore();
+        sctx.font = '300 25px Arial,sans-serif';
+        sctx.shadowBlur = 10; sctx.shadowColor = 'rgba(110,52,255,.58)';
+        sctx.fillStyle = `rgba(168,128,255,${lA * 0.82})`;
+        sctx.fillText('R E D E F I N E   T H E   F U T U R E', CW / 2, CH / 2 + 72);
+        sctx.restore();
+      }
 
       if (tex) tex.needsUpdate = true;
     }
@@ -158,14 +224,17 @@ function LoadingOverlay({ onDone }) {
       key.position.set(3.5, 7, 4.5); key.castShadow = true;
       key.shadow.mapSize.set(2048, 2048);
       scene.add(key);
-      const rim  = new THREE.DirectionalLight(0x2244ff, 2.4); rim.position.set(-4, 3, -3.5); scene.add(rim);
-      const fill = new THREE.DirectionalLight(0x330d55, 2);   fill.position.set(0, -1, 3.5);  scene.add(fill);
-      const glowL = new THREE.PointLight(0x7744ff, 0, 7);    glowL.position.set(0, 1.2, 0.9); scene.add(glowL);
+      const rim = new THREE.DirectionalLight(0x2244ff, 2.4); rim.position.set(-4, 3, -3.5); scene.add(rim);
+      const fill = new THREE.DirectionalLight(0x330d55, 2); fill.position.set(0, -1, 3.5); scene.add(fill);
+      const glowL = new THREE.PointLight(0x7744ff, 0, 7); glowL.position.set(0, 1.2, 0.9); scene.add(glowL);
 
       /* Materials */
       const M = (c, m, r, x = {}) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...x });
       tex = new THREE.CanvasTexture(scvs);
-      drawScreen(0);
+      tex.needsUpdate = true;
+      drawScreen(0.1);
+      renderer.render(scene, cam);
+      console.log(tex);
       const screenMat = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff),
         emissiveIntensity: 0, roughness: 0.04, metalness: 0,
@@ -186,15 +255,74 @@ function LoadingOverlay({ onDone }) {
       addM(box(1.72, 0.002, 0.84), M(0x0d0d0f, 0.18, 0.93), 0, 0.042, -0.07);
       addM(box(0.56, 0.002, 0.36), M(0x141417, 0.25, 0.78), 0, 0.042, 0.52);
       addM(box(0.15, 0.001, 0.84), M(0x080808, 0.08, 0.97), -0.91, 0.042, -0.07);
-      addM(box(0.15, 0.001, 0.84), M(0x080808, 0.08, 0.97),  0.91, 0.042, -0.07);
+      addM(box(0.15, 0.001, 0.84), M(0x080808, 0.08, 0.97), 0.91, 0.042, -0.07);
       addM(box(2.2, 0.042, 0.064), M(0x222226, 0.95, 0.16), 0, 0.04, -0.75);
 
-      const pivot = new THREE.Group(); pivot.position.set(0, 0.04, -0.75); laptop.add(pivot);
-      addM(box(2.2, 0.058, 1.45), M(0x1c1c1e, 0.93, 0.2), 0, 0, 0.725, pivot);
-      addM(box(2.03, 0.009, 1.3), M(0x030305, 0.1, 0.94),  0, -0.034, 0.725, pivot);
-      const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.12), screenMat);
-      screenPlane.position.set(0, -0.036, 0.725); screenPlane.rotation.x = Math.PI / 2;
-      pivot.add(screenPlane);
+      // const pivot = new THREE.Group(); pivot.position.set(0, 0.04, -0.75); laptop.add(pivot);
+      // addM(box(2.2, 0.058, 1.45), M(0x1c1c1e, 0.93, 0.2), 0, 0, 0.725, pivot);
+      // addM(box(2.03, 0.009, 1.3), M(0x030305, 0.1, 0.94), 0, -0.034, 0.725, pivot);
+      // const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.12), screenMat);
+      // screenPlane.position.set(0, -0.036, 0.725); 
+      // // screenPlane.rotation.x = Math.PI/2;
+      // // pivot.add(screenPlane);
+      // // const screenPlane = new THREE.Mesh(
+      // //   new THREE.PlaneGeometry(1.88, 1.12),
+      // //   new THREE.MeshBasicMaterial({
+      // //     map: tex,
+      // //     side: THREE.DoubleSide   // 🔥 important
+      // //   })
+      // // );
+      // // screenPlane.position.set(0, 0.0, 0.74);   // thoda bahar (screen surface pe)
+      // screenPlane.rotation.set(-90, Math.PI, 280);  // camera ki taraf face kare
+      // // screenPlane.material.wireframe = true;
+      // screenMat.emissiveIntensity = 1.5;
+      // screenMat.toneMapped = false;
+      // tex.needsUpdate = true;
+      // pivot.add(screenPlane);
+
+        const pivot = new THREE.Group();
+pivot.position.set(0, 0.04, -0.75);
+laptop.add(pivot);
+
+// 👉 Lid (store reference)
+const lid = addM(
+  box(2.2, 0.058, 1.45),
+  M(0x1c1c1e, 0.93, 0.2),
+  0, 0, 0.725,
+  pivot
+);
+
+// 👉 Inner panel
+addM(
+  box(2.03, 0.009, 1.3),
+  M(0x030305, 0.1, 0.94),
+  0, -0.034, 0.725,
+  pivot
+);
+
+// 👉 Screen
+const screenPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.88, 1.12),
+  screenMat
+);
+
+// 🔥 IMPORTANT — attach to lid
+lid.add(screenPlane);
+
+// ✅ Perfect alignment (auto stick)
+screenPlane.position.set(0, 0, lid.geometry.parameters.depth / 2 + 0.002);
+
+// ✅ Correct rotation (radians)
+screenPlane.rotation.set(180, Math.PI, 90);
+
+// 🔥 Material tweaks
+screenMat.emissiveIntensity = 1.5;
+screenMat.toneMapped = false;
+
+// 🔄 Texture update
+tex.needsUpdate = true;
+
+
       const logoDisc = new THREE.Mesh(new THREE.CircleGeometry(0.088, 40), M(0x484848, 0.97, 0.06));
       logoDisc.position.set(0, 0.032, 0.72); logoDisc.rotation.x = -Math.PI / 2; pivot.add(logoDisc);
 
@@ -206,7 +334,7 @@ function LoadingOverlay({ onDone }) {
       const NP = 420;
       const ppos = new Float32Array(NP * 3);
       for (let i = 0; i < NP; i++) {
-        ppos[i * 3]     = (Math.random() - 0.5) * 24;
+        ppos[i * 3] = (Math.random() - 0.5) * 24;
         ppos[i * 3 + 1] = (Math.random() - 0.5) * 11;
         ppos[i * 3 + 2] = (Math.random() - 0.5) * 24;
       }
@@ -220,8 +348,8 @@ function LoadingOverlay({ onDone }) {
       const cursorEl = cursorRef.current;
       const onMove = ev => {
         const r = wrap.getBoundingClientRect();
-        mx = ((ev.clientX - r.left) / r.width  - 0.5) * 2;
-        my = -((ev.clientY - r.top)  / r.height - 0.5) * 2;
+        mx = ((ev.clientX - r.left) / r.width - 0.5) * 2;
+        my = -((ev.clientY - r.top) / r.height - 0.5) * 2;
         if (cursorEl) { cursorEl.style.left = (ev.clientX - r.left) + 'px'; cursorEl.style.top = (ev.clientY - r.top) + 'px'; }
       };
       const onEnter = () => { if (cursorEl) cursorEl.style.opacity = '1'; };
@@ -254,7 +382,7 @@ function LoadingOverlay({ onDone }) {
         pMat.opacity = easeOutCubic(ph(e, 2, 4.5)) * 0.28;
         if (e > 3.6 && !uiDone) {
           uiDone = true;
-          if (brandRef.current)   brandRef.current.style.opacity   = '1';
+          if (brandRef.current) brandRef.current.style.opacity = '1';
           if (taglineRef.current) taglineRef.current.style.opacity = '1';
         }
         smx += (mx - smx) * 0.055; smy += (my - smy) * 0.055;
@@ -346,7 +474,7 @@ function LoadingOverlay({ onDone }) {
         onClick={doTransition}
         className="loading-skip-btn"
         onMouseOver={e => { e.currentTarget.style.color = '#a855f7'; e.currentTarget.style.borderColor = 'rgba(168,85,247,.4)'; }}
-        onMouseOut={e  => { e.currentTarget.style.color = 'rgba(168,85,247,.45)'; e.currentTarget.style.borderColor = 'rgba(168,85,247,.18)'; }}
+        onMouseOut={e => { e.currentTarget.style.color = 'rgba(168,85,247,.45)'; e.currentTarget.style.borderColor = 'rgba(168,85,247,.18)'; }}
       >
         Skip Intro →
       </button>
@@ -357,7 +485,7 @@ function LoadingOverlay({ onDone }) {
 /* ═══════════════════════════════════════════════
    XINITY AI — system prompt
 ═══════════════════════════════════════════════ */
-const SYSTEM_PROMPT = `You are Xinity AI — the official assistant for Xinity Community at Marwadi University, Rajkot, Gujarat, India.
+const SYSTEM_PROMPT = `You are Xinity AI — the official assistant for Xinity Community.....
 
 About Xinity:
 • Founded 2022 by passionate MU students
@@ -366,7 +494,7 @@ About Xinity:
 • Past hackathons: HackXnity v1.0 (Feb 2023, Smart Campus), AIThon 2023 (AI for Social Good), GreenHack 2024 (Tech for Planet), WebWave 2024 (Next-Gen Web), CyberXnity 2024 (Cybersecurity CTF)
 • UPCOMING: HackXnity v3.0 — "Build for Bharat" 48-hour mega event
 • Core team: Arjun Mehta (Lead), Priya Sharma (Tech Lead), Karan Patel (Events)
-• Contact: xnity@marwadiuniversity.ac.in | Instagram: @xnity_mu | Location: Marwadi University, Rajkot 360003
+• Contact: xnity@community.com | Instagram: @xnity_community | Location: Marwadi University, Rajkot 360003
 • All events FREE for MU students; teams of 2-4; open to all branches
 
 Be warm, witty, concise. Max 2-3 sentences per reply. Use emojis sparingly.
@@ -376,18 +504,18 @@ Help with: hackathon info, tech questions, coding advice, student life, and comm
    INTERACTIVE LAPTOP  — CSS laptop + AI chat
 ═══════════════════════════════════════════════ */
 function InteractiveLaptop() {
-  const [zoomed,   setZoomed]   = useState(false);
-  const [msgs,     setMsgs]     = useState([
+  const [zoomed, setZoomed] = useState(false);
+  const [msgs, setMsgs] = useState([
     { role: 'ai', text: "Hey! 👋 I'm <strong>Xinity AI</strong> — your guide to the Xinity Community. Click the laptop to start chatting! ✨", ts: '' },
   ]);
   const [inputVal, setInputVal] = useState('');
-  const [busy,     setBusy]     = useState(false);
+  const [busy, setBusy] = useState(false);
   const [showHint, setShowHint] = useState(true);
 
-  const msgsRef  = useRef(null);
+  const msgsRef = useRef(null);
   const inputRef = useRef(null);
-  const liRef    = useRef(null);
-  const convRef  = useRef([]); // full conversation history for API
+  const liRef = useRef(null);
+  const convRef = useRef([]); // full conversation history for API
 
   const now = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
@@ -449,7 +577,7 @@ function InteractiveLaptop() {
           messages: convRef.current,
         }),
       });
-      const data  = await res.json();
+      const data = await res.json();
       const reply = data.content?.[0]?.text ?? "Connection hiccup! Try again. 🔧";
       convRef.current.push({ role: 'assistant', content: reply });
       setMsgs(prev => prev.filter(m => m.role !== 'typing').concat({ role: 'ai', text: reply, ts: now() }));
@@ -465,7 +593,7 @@ function InteractiveLaptop() {
   const onMouseMove = e => {
     if (zoomed || !liRef.current) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const mx = ((e.clientX - r.left) / r.width  - 0.5) * 2;
+    const mx = ((e.clientX - r.left) / r.width - 0.5) * 2;
     const my = -((e.clientY - r.top) / r.height - 0.5) * 2;
     liRef.current.style.transform = `perspective(2200px) rotateX(${5 + my * 1.5}deg) rotateY(${mx * 2}deg)`;
   };
@@ -545,7 +673,7 @@ function InteractiveLaptop() {
                       display: 'flex', alignItems: 'center', padding: '0 10px', gap: 8,
                     }}>
                       <div style={{ display: 'flex', gap: 5 }}>
-                        {['#ff5f57','#febc2e','#28c840'].map(c => (
+                        {['#ff5f57', '#febc2e', '#28c840'].map(c => (
                           <div key={c} style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />
                         ))}
                       </div>
@@ -772,9 +900,9 @@ export default function Hero() {
         }}
       >
         {/* Decorative hexagons */}
-        <div className="hex" style={{ top: '15%', right: '8%',  width: 80, height: 80, animationDelay: '0s' }} />
+        <div className="hex" style={{ top: '15%', right: '8%', width: 80, height: 80, animationDelay: '0s' }} />
         <div className="hex" style={{ top: '60%', right: '18%', width: 45, height: 45, animationDelay: '2s', opacity: 0.4 }} />
-        <div className="hex" style={{ top: '30%', left: '4%',   width: 55, height: 55, animationDelay: '1s', opacity: 0.3 }} />
+        <div className="hex" style={{ top: '30%', left: '4%', width: 55, height: 55, animationDelay: '1s', opacity: 0.3 }} />
         <div className="hex" style={{ bottom: '20%', left: '10%', width: 35, height: 35, animationDelay: '3s', opacity: 0.2 }} />
 
         {/* Ambient glow orbs */}
@@ -786,9 +914,6 @@ export default function Hero() {
 
             {/* ── Left: copy ── */}
             <div>
-              <div className="section-tag animate-slide-up delay-100" style={{ marginBottom: '1.25rem' }}>
-                Marwadi University &nbsp;•&nbsp; Est. 2022
-              </div>
 
               <h1 className="section-title animate-slide-up delay-200"
                 style={{ fontSize: 'clamp(2.8rem, 6vw, 5rem)', marginBottom: '1.5rem' }}>
@@ -799,20 +924,20 @@ export default function Hero() {
 
               <p className="animate-slide-up delay-300"
                 style={{ color: 'var(--muted)', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: 480, marginBottom: '2rem' }}>
-                Xnity Community is Marwadi University's premier tech collective — where students break limits, build the future, and compete on the biggest stages.
+                Xnity Community is Rajkot's premier tech collective — where students break limits, build the future, and compete on the biggest stages.
               </p>
 
               {/* Terminal */}
               <div className="animate-slide-up delay-400"
                 style={{ background: 'var(--surface)', border: '1px solid rgba(0,245,255,0.15)', padding: '1rem 1.4rem', maxWidth: 420, marginBottom: '2.5rem' }}>
-                <span style={{ color: 'var(--green)',  fontFamily: "'JetBrains Mono', monospace", fontSize: '0.82rem' }}>$</span>
-                <span style={{ color: 'var(--muted)',  fontFamily: "'JetBrains Mono', monospace", fontSize: '0.82rem' }}> xnity --</span>
+                <span style={{ color: 'var(--green)', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.82rem' }}>$</span>
+                <span style={{ color: 'var(--muted)', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.82rem' }}> xnity --</span>
                 <span ref={typeRef} style={{ color: 'var(--cyan)', fontFamily: "'JetBrains Mono', monospace", fontSize: '0.82rem' }} />
                 <span className="cursor" style={{ color: 'var(--cyan)', fontFamily: "'JetBrains Mono', monospace" }}>|</span>
               </div>
 
               <div className="animate-slide-up delay-500" style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-                <a href="#join"       className="btn-primary"   onClick={e => { e.preventDefault(); document.querySelector('#join')?.scrollIntoView({ behavior: 'smooth' }); }}>Join the Community</a>
+                <a href="#join" className="btn-primary" onClick={e => { e.preventDefault(); document.querySelector('#join')?.scrollIntoView({ behavior: 'smooth' }); }}>Join the Community</a>
                 <a href="#hackathons" className="btn-secondary" onClick={e => { e.preventDefault(); document.querySelector('#hackathons')?.scrollIntoView({ behavior: 'smooth' }); }}>View Hackathons</a>
               </div>
             </div>
@@ -826,10 +951,10 @@ export default function Hero() {
           {/* Stats bar */}
           <div className="animate-slide-up delay-700"
             style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem', marginTop: '4rem' }}>
-            <StatItem target={6}   label="Hackathons Hosted" color="var(--cyan)"   suffix="" />
-            <StatItem target={500} label="Students Reached"  color="var(--purple)" />
-            <StatItem target={120} label="Projects Built"    color="var(--green)"  />
-            <StatItem target={30}  label="Active Members"    color="var(--orange)" suffix="" />
+            <StatItem target={6} label="Hackathons Hosted" color="var(--cyan)" suffix="" />
+            <StatItem target={500} label="Students Reached" color="var(--purple)" />
+            <StatItem target={120} label="Projects Built" color="var(--green)" />
+            <StatItem target={30} label="Active Members" color="var(--orange)" suffix="" />
           </div>
         </div>
 

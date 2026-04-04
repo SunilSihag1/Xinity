@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import logo from '../assets/xinity_logo.png'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -27,21 +28,10 @@ export default function Navbar() {
   return (
     <nav id="navbar" className={scrolled ? 'scrolled' : ''}>
       <div style={{ maxWidth: 1280, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-
+        
         {/* Logo */}
-        <a href="#" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none' }}>
-          <div style={{
-            width: 38, height: 38,
-            background: 'linear-gradient(135deg,#00f5ff22,#a855f722)',
-            border: '1.5px solid rgba(0,245,255,0.4)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            clipPath: 'polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%)',
-          }}>
-            <span style={{ fontFamily: "'Space Mono', monospace", fontSize: '0.9rem', fontWeight: 700, color: 'var(--cyan)' }}>X</span>
-          </div>
-          <span style={{ fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: '1.1rem', letterSpacing: '0.05em', color: 'var(--text)' }}>
-            <span style={{ color: 'var(--cyan)' }}>X</span>nity
-          </span>
+        <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none' }}>
+          <img src={logo} alt="logo" style={{ width: 150, height: 60 }} />
         </a>
 
         {/* Hamburger */}
