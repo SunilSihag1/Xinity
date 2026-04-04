@@ -48,9 +48,11 @@ export default function About() {
                   background: 'var(--surface2)', border: `1px solid ${p.border}`,
                   padding: '1.2rem', borderLeft: `3px solid ${p.color}`,
                 }}>
+                  <a href='http://127.0.0.1:5000/' style={{ textDecoration: 'none', color: 'inherit' }}>
                   <div style={{ fontSize: '1.5rem', marginBottom: '0.4rem' }}>{p.emoji}</div>
                   <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.3rem' }}>{p.title}</div>
                   <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{p.desc}</div>
+                </a>
                 </div>
               ))}
             </div>
