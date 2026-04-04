@@ -69,6 +69,7 @@ function LoadingOverlay({ onDone }) {
 
   useEffect(() => {
     const wrap = wrapRef.current;
+    document.body.style.overflow = "hidden";
     if (!wrap) return;
 
     /* ── Canvas screen texture ── */
@@ -199,13 +200,14 @@ function LoadingOverlay({ onDone }) {
     let rafId, renderer, cleanup;
 
     import('three').then(THREE => {
+      let lastScreenUpdate = 0;
       if (!wrapRef.current) return; // component unmounted
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(wrap.clientWidth, wrap.clientHeight);
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.1;
       Object.assign(renderer.domElement.style, { position: 'absolute', top: '0', left: '0', width: '100%', height: '100%' });
@@ -222,7 +224,7 @@ function LoadingOverlay({ onDone }) {
       scene.add(new THREE.AmbientLight(0x07081a, 3));
       const key = new THREE.DirectionalLight(0xfff5ee, 3.8);
       key.position.set(3.5, 7, 4.5); key.castShadow = true;
-      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.mapSize.set(1024, 1024);
       scene.add(key);
       const rim = new THREE.DirectionalLight(0x2244ff, 2.4); rim.position.set(-4, 3, -3.5); scene.add(rim);
       const fill = new THREE.DirectionalLight(0x330d55, 2); fill.position.set(0, -1, 3.5); scene.add(fill);
@@ -258,76 +260,29 @@ function LoadingOverlay({ onDone }) {
       addM(box(0.15, 0.001, 0.84), M(0x080808, 0.08, 0.97), 0.91, 0.042, -0.07);
       addM(box(2.2, 0.042, 0.064), M(0x222226, 0.95, 0.16), 0, 0.04, -0.75);
 
-      // const pivot = new THREE.Group(); pivot.position.set(0, 0.04, -0.75); laptop.add(pivot);
-      // addM(box(2.2, 0.058, 1.45), M(0x1c1c1e, 0.93, 0.2), 0, 0, 0.725, pivot);
-      // addM(box(2.03, 0.009, 1.3), M(0x030305, 0.1, 0.94), 0, -0.034, 0.725, pivot);
-      // const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.12), screenMat);
-      // screenPlane.position.set(0, -0.036, 0.725); 
-      // // screenPlane.rotation.x = Math.PI/2;
-      // // pivot.add(screenPlane);
-      // // const screenPlane = new THREE.Mesh(
-      // //   new THREE.PlaneGeometry(1.88, 1.12),
-      // //   new THREE.MeshBasicMaterial({
-      // //     map: tex,
-      // //     side: THREE.DoubleSide   // 🔥 important
-      // //   })
-      // // );
-      // // screenPlane.position.set(0, 0.0, 0.74);   // thoda bahar (screen surface pe)
-      // screenPlane.rotation.set(-90, Math.PI, 280);  // camera ki taraf face kare
-      // // screenPlane.material.wireframe = true;
-      // screenMat.emissiveIntensity = 1.5;
-      // screenMat.toneMapped = false;
-      // tex.needsUpdate = true;
-      // pivot.add(screenPlane);
+      const pivot = new THREE.Group();
+      pivot.position.set(0, 0.04, -0.75);
+      laptop.add(pivot);
 
-        const pivot = new THREE.Group();
-pivot.position.set(0, 0.04, -0.75);
-laptop.add(pivot);
+      // Lid + bezel
+      addM(box(2.2, 0.058, 1.45), M(0x1c1c1e, 0.93, 0.2), 0, 0, 0.725, pivot);
+      addM(box(2.03, 0.009, 1.3), M(0x030305, 0.1, 0.94), 0, -0.034, 0.725, pivot);
 
-// 👉 Lid (store reference)
-const lid = addM(
-  box(2.2, 0.058, 1.45),
-  M(0x1c1c1e, 0.93, 0.2),
-  0, 0, 0.725,
-  pivot
-);
-
-// 👉 Inner panel
-addM(
-  box(2.03, 0.009, 1.3),
-  M(0x030305, 0.1, 0.94),
-  0, -0.034, 0.725,
-  pivot
-);
-
-// 👉 Screen
-const screenPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.88, 1.12),
-  screenMat
-);
-
-// 🔥 IMPORTANT — attach to lid
-lid.add(screenPlane);
-
-// ✅ Perfect alignment (auto stick)
-screenPlane.position.set(0, 0, lid.geometry.parameters.depth / 2 + 0.002);
-
-// ✅ Correct rotation (radians)
-screenPlane.rotation.set(180, Math.PI, 90);
-
-// 🔥 Material tweaks
-screenMat.emissiveIntensity = 1.5;
-screenMat.toneMapped = false;
-
-// 🔄 Texture update
-tex.needsUpdate = true;
-
+      // Screen — attach to pivot, NOT lid
+      const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.03, 1.3), screenMat);
+      screenPlane.position.set(0, -0.1, 0.69);
+      screenPlane.rotation.x = Math.PI / 2;
+      pivot.add(screenPlane);
 
       const logoDisc = new THREE.Mesh(new THREE.CircleGeometry(0.088, 40), M(0x484848, 0.97, 0.06));
-      logoDisc.position.set(0, 0.032, 0.72); logoDisc.rotation.x = -Math.PI / 2; pivot.add(logoDisc);
+      logoDisc.position.set(0, 0.032, 0.72);
+      logoDisc.rotation.x = Math.PI / 2;
+      pivot.add(logoDisc);
 
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), M(0x020205, 0.88, 0.42));
-      ground.rotation.x = -Math.PI / 2; ground.position.y = -0.042; ground.receiveShadow = true;
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.042;
+      ground.receiveShadow = true;
       scene.add(ground);
 
       /* Particles */
@@ -378,14 +333,18 @@ tex.needsUpdate = true;
         glowL.intensity = tL * 2.2;
         if (e < 3.2) laptop.rotation.y = lerp(-0.3, 0, easeOutQuart(ph(e, 0, 3.2)));
         const tS = easeOutCubic(ph(e, 2.6, 4.8));
-        if (tS > 0) { drawScreen(tS); screenMat.emissiveIntensity = 0.18 + tS * 0.68; glowL.intensity = 2.2 + tS * 6; }
+        if (tS > 0 && ts - lastScreenUpdate > 50) { // ~20 FPS update
+          drawScreen(tS);
+          lastScreenUpdate = ts;
+        }
         pMat.opacity = easeOutCubic(ph(e, 2, 4.5)) * 0.28;
         if (e > 3.6 && !uiDone) {
           uiDone = true;
           if (brandRef.current) brandRef.current.style.opacity = '1';
           if (taglineRef.current) taglineRef.current.style.opacity = '1';
         }
-        smx += (mx - smx) * 0.055; smy += (my - smy) * 0.055;
+        smx += (mx - smx) * 0.055; 
+        smy += (my - smy) * 0.055;
         if (e > 3.8) {
           const pa = Math.min((e - 3.8) / 1.4, 1);
           laptop.rotation.y += (smx * 0.14 * pa - laptop.rotation.y) * 0.042;
@@ -417,7 +376,11 @@ tex.needsUpdate = true;
       };
     });
 
-    return () => { cleanup?.(); };
+    return () => 
+      { 
+        cleanup?.();
+        document.body.style.overflow = "auto";
+      };
   }, [doTransition]);
 
   return (
