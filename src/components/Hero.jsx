@@ -224,7 +224,7 @@ function LoadingOverlay({ onDone }) {
       scene.add(new THREE.AmbientLight(0x07081a, 3));
       const key = new THREE.DirectionalLight(0xfff5ee, 3.8);
       key.position.set(3.5, 7, 4.5); key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.mapSize.set(512, 512);
       scene.add(key);
       const rim = new THREE.DirectionalLight(0x2244ff, 2.4); rim.position.set(-4, 3, -3.5); scene.add(rim);
       const fill = new THREE.DirectionalLight(0x330d55, 2); fill.position.set(0, -1, 3.5); scene.add(fill);
@@ -236,7 +236,6 @@ function LoadingOverlay({ onDone }) {
       tex.needsUpdate = true;
       drawScreen(0.1);
       renderer.render(scene, cam);
-      console.log(tex);
       const screenMat = new THREE.MeshStandardMaterial({
         map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff),
         emissiveIntensity: 0, roughness: 0.04, metalness: 0,
@@ -286,7 +285,7 @@ function LoadingOverlay({ onDone }) {
       scene.add(ground);
 
       /* Particles */
-      const NP = 420;
+      const NP = 200;
       const ppos = new Float32Array(NP * 3);
       for (let i = 0; i < NP; i++) {
         ppos[i * 3] = (Math.random() - 0.5) * 24;
@@ -343,7 +342,7 @@ function LoadingOverlay({ onDone }) {
           if (brandRef.current) brandRef.current.style.opacity = '1';
           if (taglineRef.current) taglineRef.current.style.opacity = '1';
         }
-        smx += (mx - smx) * 0.055; 
+        smx += (mx - smx) * 0.055;
         smy += (my - smy) * 0.055;
         if (e > 3.8) {
           const pa = Math.min((e - 3.8) / 1.4, 1);
@@ -367,20 +366,32 @@ function LoadingOverlay({ onDone }) {
 
       cleanup = () => {
         cancelAnimationFrame(rafId);
-        window.removeEventListener('resize', onResize);
-        wrap.removeEventListener('mousemove', onMove);
-        wrap.removeEventListener('mouseenter', onEnter);
-        wrap.removeEventListener('mouseleave', onLeave);
-        renderer.dispose();
-        if (wrap.contains(renderer.domElement)) wrap.removeChild(renderer.domElement);
+
+        scene.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+
+        tex?.dispose();
+
+        if (renderer) {
+          renderer.dispose();
+          renderer.forceContextLoss(); // 🔥 THIS FIXES YOUR ERROR
+        }
+
+        if (wrap.contains(renderer.domElement)) {
+          wrap.removeChild(renderer.domElement);
+        }
       };
     });
 
-    return () => 
-      { 
-        cleanup?.();
-        document.body.style.overflow = "auto";
-      };
+    return () => {
+      cleanup?.();
+      document.body.style.overflow = "auto";
+    };
   }, [doTransition]);
 
   return (
